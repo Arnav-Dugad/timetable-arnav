@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Arnav's timetable</title>
-<meta name="claude:search" content="A personal college class timetable. The top shows the current or next class as a large coloured room sign with a live countdown; below are day and week views and a page of courses. Step through classes, highlight one course, or tap a class for its details. Also known as a class schedule or weekly planner.">
+<meta name="claude:search" content="A personal college class timetable. The top shows the current or next class as a large coloured room sign with a live countdown; below are day and week views, a semester calendar with holidays and exams, and the courses. Step through classes, highlight one course, or tap a class for its details. Also known as a class schedule or weekly planner.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Current class, next room and the full week for 6CSE-D, batch D2.">
 <meta name="theme-color" content="#ffd02e">
@@ -18,7 +18,7 @@
   <div id="fields" aria-hidden="true"></div>
   <nav>
     <b>Arnav's timetable</b>
-    <span><a href="#timetable">Timetable</a><a href="#courses">Courses</a></span>
+    <span><a href="#timetable">Timetable</a><a href="#semester">Semester</a><a href="#courses">Courses</a></span>
   </nav>
   <div class="face">
     <div class="what">
@@ -51,6 +51,13 @@
   <div id="board"></div>
 </section>
 
+<section id="semester">
+  <div class="head"><div><h2>Semester</h2><p>Classes run from 2 January to 21 April. Pick a date to see what is on.</p></div>
+  <p id="key"><span class="off">Holiday</span><span class="exam">Exams</span><span class="fest">Festival</span><span class="sat">Saturday timetable</span></p></div>
+  <div id="months"></div>
+  <div class="below"><div id="about" aria-live="polite"></div><div><h3>Coming up</h3><ul id="coming"></ul><button id="more"></button></div></div>
+</section>
+
 <section id="courses">
   <div class="head"><div><h2>Courses</h2><p>Six courses, 20 credits, 23 hours a week.</p></div></div>
   <div id="tiles"></div>
@@ -64,7 +71,7 @@
   </div>
   <div>
     <p>VI semester B.Tech CSE, section D, batch D2. January to May 2027, from the sheet updated 1 January 2027.</p>
-    <p>The sheet gives no start date or holidays, so the countdown runs every week. Times are Indian Standard Time.</p>
+    <p>Dates follow the Academic Calendar 2026-27. It lists Revels (17 to 19 February) and Utsav (5 to 9 April) without cancelling classes, so this page keeps them. Times are Indian Standard Time.</p>
   </div>
 </footer>
 

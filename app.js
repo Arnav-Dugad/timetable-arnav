@@ -18,9 +18,55 @@ const CLASSES = [
   [5, '14:00', '15:00', 'EEFM'], [5, '15:30', '16:30', 'CF'],
 ].map(([d, s, e, c, lab], i) => ({i, d, s: mins(s), e: mins(e), c, lab}));
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const OPEN = 480, SHUT = 990, WEEK = 10080;
+const OPEN = 480, SHUT = 990;
+
+// Academic calendar, even semester 2027. kind: off = no classes, exam = no classes,
+// sat = runs the Saturday timetable, fest = festival (calendar does not cancel classes), info = a date to know
+const START = '2027-01-02', LAST = '2027-04-21';
+const DATES = [
+  ['2027-01-02', '', 'info', 'VI semester classes start'],
+  ['2027-01-16', '', 'off', 'Holiday'],
+  ['2027-01-26', '', 'off', 'Republic Day'],
+  ['2027-02-04', '2027-02-06', 'info', 'First class committee meeting'],
+  ['2027-02-17', '2027-02-19', 'fest', 'Revels'],
+  ['2027-02-20', '', 'off', 'Holiday, Revels'],
+  ['2027-03-01', '2027-03-06', 'exam', 'Mid-term exams'],
+  ['2027-03-10', '', 'off', 'Ramzan', 'Date may change'],
+  ['2027-03-13', '', 'info', 'Last date to apply for the mid-term re-test'],
+  ['2027-03-15', '', 'sat', 'Saturday timetable'],
+  ['2027-03-15', '2027-03-16', 'info', 'Mid-term answer script view'],
+  ['2027-03-19', '2027-04-19', 'info', 'Mid-term re-test window', 'Tentative'],
+  ['2027-03-20', '', 'off', 'Holiday'],
+  ['2027-03-22', '', 'off', 'Holi', 'Holiday for students'],
+  ['2027-03-23', '2027-03-25', 'info', 'Second class committee meeting'],
+  ['2027-03-26', '', 'off', 'Good Friday'],
+  ['2027-04-05', '2027-04-09', 'fest', 'Utsav'],
+  ['2027-04-13', '', 'sat', 'Saturday timetable'],
+  ['2027-04-17', '', 'off', 'Holiday'],
+  ['2027-04-21', '', 'info', 'Last instructional day'],
+  ['2027-04-23', '', 'info', 'Last day for finalizing internal marks'],
+  ['2027-04-24', '2027-05-08', 'exam', 'End semester exams'],
+  ['2027-05-01', '', 'off', 'May Day'],
+  ['2027-05-10', '', 'info', 'Summer labs start'],
+  ['2027-05-12', '2027-05-13', 'info', 'Answer script view, round 1'],
+  ['2027-05-15', '', 'off', 'Holiday, answer script view round 2'],
+  ['2027-05-17', '', 'off', 'Bakrid', 'Holiday for students, date may change'],
+  ['2027-05-24', '', 'info', 'End semester results'],
+  ['2027-05-28', '2027-06-01', 'info', 'Registration for makeup exams'],
+  ['2027-06-12', '2027-06-26', 'info', 'Makeup exams'],
+  ['2027-07-22', '', 'info', 'VII semester classes start'],
+].map(([a, b, kind, text, note]) => ({a: num(a), b: num(b || a), kind, text, note}));
 
 // ---- Helpers ----
+// Calendar days are whole numbers (days since 1970), so no time zone can shift them
+function num(iso) { return Date.parse(iso + 'T00:00Z') / 864e5; }
+const wday = n => (n + 3) % 7;
+const fmt = (n, o = {day: 'numeric', month: 'short'}) => new Intl.DateTimeFormat('en-GB', {...o, timeZone: 'UTC'}).format(n * 864e5);
+const on = (n, ...kinds) => DATES.find(e => n >= e.a && n <= e.b && kinds.includes(e.kind));
+const inTerm = n => n >= num(START) && n <= num(LAST);
+// What a date holds: why it is off, and whose weekday pattern it runs
+const plan = n => { const off = wday(n) === 6 ? {text: 'Sunday'} : on(n, 'off', 'exam'), sat = on(n, 'sat');
+  return {off, note: off || sat || on(n, 'fest'), list: CLASSES.filter(k => k.d === (sat ? 5 : wday(n))), runs: inTerm(n) && !off}; };
 function mins(t) { const [h, m] = t.split(':'); return h * 60 + +m; }
 const $ = id => document.getElementById(id);
 const clock = (m, ap = true) => `${(Math.floor(m / 60) + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')}${ap ? (m < 720 ? ' am' : ' pm') : ''}`;
@@ -35,16 +81,19 @@ const narrow = matchMedia('(max-width: 760px)');
 const EASE = 'cubic-bezier(.16,1,.3,1)';
 const save = (k, v) => { try { localStorage.setItem('tt-' + k, v); } catch {} };
 const load = k => { try { return localStorage.getItem('tt-' + k); } catch { return null; } };
-// Minutes since Monday 00:00 in India, wherever the device is
-const nowMin = () => { const t = new Date(Date.now() + 330 * 60000);
-  return (t.getUTCDay() + 6) % 7 * 1440 + t.getUTCHours() * 60 + t.getUTCMinutes() + t.getUTCSeconds() / 60; };
+// Minutes since 1970 on a clock in India, wherever the device is
+const nowMin = () => Date.now() / 60000 + 330;
+// Every class of the semester, in order
+const ALL = [];
+for (let n = num(START); n <= num(LAST); n++) if (plan(n).runs)
+  for (const k of plan(n).list) ALL.push({...k, id: ALL.length, n, d: wday(n), at: n * 1440 + k.s, end: n * 1440 + k.e});
 
 let icmRoom = COURSES.ICM.rooms.includes(load('room')) ? load('room') : null;
 let view = ['day', 'week'].includes(load('view')) ? load('view') : narrow.matches ? 'day' : 'week';
 let pick = null;      // class shown on the sign, or null to follow the clock
 let hit = null;       // highlighted course
 let day = 0;          // day shown in day view
-let shown = -1, liveWas = null, dayLock = 0;
+let shown = null, curWas, week = null, dayLock = 0;
 
 const place = k => { // [building, [numbers]]
   if (k.lab) return COURSES[k.c].lab.split(' ').map((x, i) => i ? [x] : x);
@@ -52,11 +101,14 @@ const place = k => { // [building, [numbers]]
   const [b, n] = COURSES[k.c].room.split(' '); return [b, [n]];
 };
 const roomText = k => { const [b, n] = place(k); return `${b}${k.lab ? '-' : ' '}${n.join(' or ')}`; };
-const state = () => { const t = nowMin();
-  const live = CLASSES.find(k => t >= k.d * 1440 + k.s && t < k.d * 1440 + k.e);
-  const until = k => (k.d * 1440 + k.s - t + WEEK) % WEEK;
-  const next = CLASSES.reduce((a, b) => until(b) < until(a) ? b : a);
-  return {t, today: Math.floor(t / 1440), live, next, until, cur: live || next}; };
+const state = () => { const t = nowMin(), live = ALL.find(k => t >= k.at && t < k.end), next = ALL.find(k => k.at > t);
+  return {t, today: Math.floor(t / 1440), live, next, cur: live || next}; };
+// After the last class the sign turns to exams, then to next semester
+const coda = today => { const ex = DATES.find(e => e.text === 'End semester exams'), vii = DATES.at(-1);
+  const e = today < ex.a ? {n: ex.a, name: 'End semester exams', say: 'Exams start', meta: `They run until ${fmt(ex.b, {day: 'numeric', month: 'long'})}.`}
+    : today <= ex.b ? {n: ex.b, name: 'End semester exams', say: 'Exams end', meta: 'Classes are over. Good luck.'}
+    : {n: vii.a, name: 'VI semester is over', say: 'VII semester starts', meta: 'This timetable has finished.'};
+  const left = e.n - today; return {...e, c: 'ICM', say: left > 0 ? `${e.say} in ${left} day${left > 1 ? 's' : ''}` : left ? 'All done' : `${e.say} today`}; };
 
 // ---- Sign ----
 function paint(k, from) {
@@ -71,33 +123,37 @@ function paint(k, from) {
   } else done();
 }
 function sign(from, dir = 1) {
-  const st = state(), k = pick === null ? st.cur : CLASSES[pick];
-  if (shown !== k.i || from === 'room') {
-    shown = k.i; paint(k, from === 'room' ? null : from);
-    $('name').textContent = COURSES[k.c].name + (k.lab ? ' lab' : '');
-    const [b, n] = place(k);
+  const st = state(), k = pick === null ? st.cur : ALL[pick], end = k ? null : coda(st.today), key = k ? k.id : end.name + end.n;
+  if (shown !== key || from === 'room') {
+    shown = key; paint(k || end, from === 'room' ? null : from);
+    $('name').textContent = k ? COURSES[k.c].name + (k.lab ? ' lab' : '') : end.name;
+    const [b, n] = k ? place(k) : [fmt(end.n, {month: 'long'}), [fmt(end.n, {day: 'numeric'})]];
     $('room').className = n.length > 1 ? 'two' : '';
-    $('room').setAttribute('role', 'img'); $('room').setAttribute('aria-label', 'Room ' + roomText(k));
+    $('room').setAttribute('role', 'img'); $('room').setAttribute('aria-label', k ? 'Room ' + roomText(k) : n[0] + ' ' + b);
     $('room').innerHTML = `<small>${b}</small>` + n.map(x => `<div>${[...x].map(c => `<span>${c}</span>`).join('')}</div>`).join('');
     if (!calm.matches) {
       $('room').querySelectorAll('span').forEach((e, i) => e.animate({transform: [`translateY(${dir * 105}%)`, 'none']}, {duration: 900, delay: 80 + i * 70, easing: EASE, fill: 'backwards'}));
       [$('status'), $('name'), $('meta')].forEach((e, i) => e.animate({transform: [`translateX(${dir * 48}px)`, 'none'], opacity: [0, 1]}, {duration: 650, delay: 60 + i * 50, easing: EASE, fill: 'backwards'}));
     }
   }
-  const isLive = st.live === k, u = st.until(k);
-  const end = k.d * 1440 + k.e - st.t;
-  const count = m => m < 60 ? `${Math.floor(m)}:${String(Math.floor(m * 60 % 60)).padStart(2, '0')}` : long(m);
-  $('status').textContent = isLive ? `On now, ${count(end)} left` : `${k === st.next ? 'Next class' : 'Starts'} in ${count(u)}`;
-  const when = k.d === st.today && (isLive || u < 1440) ? 'Today' : k.d === (st.today + 1) % 7 ? 'Tomorrow' : DAYS[k.d];
-  $('meta').textContent = `${when}, ${span(k)}. ${k.lab ? COURSES[k.c].labWho : COURSES[k.c].who}`;
-  $('now').hidden = k === st.cur;
-  const a = CLASSES[(k.i + 1) % CLASSES.length];
-  $('after').innerHTML = `Then ${title(a)}<br>${a.d === k.d ? '' : DAYS[a.d].slice(0, 3) + ' '}${clock(a.s)}, ${roomText(a)}`;
-  $('bar').hidden = !isLive;
-  if (isLive) $('bar').firstElementChild.style.transform = `scaleX(${1 - end / (k.e - k.s)})`;
+  const isLive = k && st.live === k;
+  $('now').hidden = !k || k === st.cur; $('bar').hidden = !isLive;
+  if (k) {
+    const count = m => m < 60 ? `${Math.floor(m)}:${String(Math.floor(m * 60 % 60)).padStart(2, '0')}` : long(Math.ceil(m));
+    const why = k === st.next && inTerm(st.today) && plan(st.today).off, name = why && why.text !== 'Sunday' ? why.text + ' today. ' : '';
+    $('status').textContent = isLive ? `On now, ${count(k.end - st.t)} left` : k.end <= st.t ? 'Finished' : `${name}${k === st.next ? 'Next class' : 'Starts'} in ${count(k.at - st.t)}`;
+    const gap = k.n - st.today, rel = {0: 'Today', 1: 'Tomorrow', '-1': 'Yesterday'}[gap] || `${DAYS[k.d]} ${fmt(k.n)}`;
+    $('meta').textContent = `${rel}, ${span(k)}. ${k.lab ? COURSES[k.c].labWho : COURSES[k.c].who}`;
+    const a = ALL[k.id + 1];
+    $('after').innerHTML = a ? `Then ${title(a)}<br>${a.n === k.n ? '' : `${DAYS[a.d].slice(0, 3)}${a.n - k.n > 6 ? ' ' + fmt(a.n) : ''} `}${clock(a.s)}, ${roomText(a)}` : 'Last class of the semester';
+    if (isLive) $('bar').firstElementChild.style.transform = `scaleX(${(st.t - k.at) / (k.end - k.at)})`;
+  } else { $('status').textContent = end.say; $('meta').textContent = end.meta; $('after').textContent = ''; }
+  $('prev').disabled = k?.id === 0; $('next').disabled = !k || (k.id === ALL.length - 1 && !!st.cur);
   return st;
 }
-function step(n, el) { pick = (shown + n + CLASSES.length) % CLASSES.length; if (pick === state().cur.i) pick = null; sign(el, n); }
+function step(n, el) { const to = (typeof shown === 'number' ? shown : ALL.length) + n, cur = state().cur;
+  if (to < 0 || (to >= ALL.length && cur)) return;
+  pick = to >= ALL.length || to === cur?.id ? null : to; sign(el, n); }
 $('prev').onclick = e => step(-1, e.currentTarget);
 $('next').onclick = e => step(1, e.currentTarget);
 $('now').onclick = e => { const b = e.currentTarget; pick = null; sign(b, -1); $('next').focus({preventScroll: true}); };
@@ -107,25 +163,27 @@ $('sign').addEventListener('touchend', e => { const t = e.changedTouches[0], dx 
   if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(t.clientY - sy)) step(dx < 0 ? 1 : -1, dx < 0 ? $('next') : $('prev')); }, {passive: true});
 
 // ---- Board ----
-const label = k => `${title(k)}, ${DAYS[k.d]} ${span(k)}, ${roomText(k)}`;
-const cls = k => `class="cls${hit === k.c ? ' hit' : ''}" data-k="${k.i}" aria-label="${label(k)}"`;
+const cls = (k, d, off) => `class="cls${hit === k.c ? ' hit' : ''}${off ? ' off' : ''}" data-k="${k.i}" data-on="${d}" aria-label="${title(k)}, ${DAYS[d]} ${span(k)}, ${roomText(k)}${off ? `, no class: ${off.text}` : ''}"`;
+// The week on show: the one with the current or next class. Days outside the semester show the usual pattern.
+const weekDay = d => { const n = week === null ? null : week + d;
+  return n !== null && inTerm(n) ? {n, ...plan(n)} : {n: null, off: null, note: null, list: CLASSES.filter(k => k.d === d)}; };
 function weekHTML() {
   return `<div class="week"><div class="axis" aria-hidden="true"><em></em><div>${[480, 540, 630, 690, 750, 840, 930].map(m => `<span style="--a:${frac(m)}">${clock(m, false)}</span>`).join('')}</div></div>` +
-    DAYS.slice(0, 6).map((n, d) => `<div class="row" data-d="${d}"><button data-day="${d}" aria-label="Open ${n}"><s>${n}</s><span>${n.slice(0, 3)}</span></button><div class="lane">${
-      CLASSES.filter(k => k.d === d).map(k => `<button ${cls(k)} style="--c:var(--${k.c});--a:${frac(k.s)};--b:${(k.e - k.s) / (SHUT - OPEN)};--n:${k.i}"><b><s>${title(k)}</s><u>${k.c}${k.lab ? '<br>lab' : ''}</u></b><span><s>${place(k)[0]}${k.lab ? '-' : ' '}</s>${place(k)[1].join(' / ')}</span></button>`).join('')
-    }</div></div>`).join('') + '</div>';
+    DAYS.slice(0, 6).map((n, d) => { const w = weekDay(d); return `<div class="row" data-d="${d}"><button data-day="${d}" aria-label="Open ${n}${w.note ? ', ' + w.note.text : ''}"><s>${n}</s><span>${n.slice(0, 3)}</span><small>${w.n ? `<s>${fmt(w.n)}</s><span>${fmt(w.n, {day: 'numeric'})}</span>` : '&nbsp;'}</small></button><div class="lane">${w.note ? `<em class="why">${w.note.text}</em>` : ''}${
+      w.list.map(k => `<button ${cls(k, d, w.off)} style="--c:var(--${k.c});--a:${frac(k.s)};--b:${(k.e - k.s) / (SHUT - OPEN)};--n:${k.i}"><b><s>${title(k)}</s><u>${k.c}${k.lab ? '<br>lab' : ''}</u></b><span><s>${place(k)[0]}${k.lab ? '-' : ' '}</s>${place(k)[1].join(' / ')}</span></button>`).join('')
+    }</div></div>`; }).join('') + '</div>';
 }
 function dayHTML() {
   const free = (s, e, text) => `<div class="free${e - s <= 30 ? ' short' : ''}" style="--d:${e - s}">${text}</div>`;
   return `<div class="tabs" role="tablist" aria-label="Day" style="--i:${day}">${DAYS.slice(0, 6).map((n, d) => `<button role="tab" id="tab-${d}" aria-controls="day-${d}" data-tab="${d}"><s>${n}</s><u>${n.slice(0, 3)}</u></button>`).join('')}<i></i></div><div class="days">` +
-    DAYS.slice(0, 6).map((n, d) => { let t = OPEN, h = '';
-      for (const k of CLASSES.filter(k => k.d === d)) {
+    DAYS.slice(0, 6).map((n, d) => { const w = weekDay(d); let t = OPEN, h = '';
+      for (const k of w.list) {
         if (k.s > t) h += free(t, k.s, t === OPEN ? `Free until ${clock(k.s)}` : k.s - t <= 30 ? 'Break' : `Free until ${clock(k.s)}, lunch from 12:30`);
-        h += `<button ${cls(k)} style="--c:var(--${k.c});--d:${k.e - k.s};--n:${k.i % 6}"><b>${title(k)}</b><span class="rm">${place(k)[0]}${k.lab ? '-' : ' '}${place(k)[1].join('<br> or ')}</span><span>${span(k)}</span></button>`;
+        h += `<button ${cls(k, d, w.off)} style="--c:var(--${k.c});--d:${k.e - k.s};--n:${k.i % 6}"><b>${title(k)}</b><span class="rm">${place(k)[0]}${k.lab ? '-' : ' '}${place(k)[1].join('<br> or ')}</span><span>${span(k)}</span></button>`;
         t = k.e;
       }
       if (t < SHUT) h += free(t, SHUT, `Done for the day at ${clock(t)}`);
-      return `<div class="day" role="tabpanel" id="day-${d}" aria-labelledby="tab-${d}">${h}</div>`; }).join('') + '</div>';
+      return `<div class="day" role="tabpanel" id="day-${d}" aria-labelledby="tab-${d}"><p class="date">${w.n ? fmt(w.n, {day: 'numeric', month: 'long'}) : 'Usual ' + n}${w.note ? `: <b>${w.note.text}</b>${w.off ? ', no classes' : w.note.kind === 'fest' ? ', check whether classes run' : ''}` : ''}</p><div class="line-up">${h}</div></div>`; }).join('') + '</div>';
 }
 function tabs() {
   const t = $('board').querySelector('.tabs'); if (!t) return;
@@ -152,15 +210,15 @@ function board() {
 }
 function mark(st) { // now line and live outline
   const b = $('board');
-  b.querySelectorAll('.cls').forEach(e => e.classList.toggle('live', +e.dataset.k === st.live?.i));
-  b.querySelectorAll('.row').forEach(r => { const on = +r.dataset.d === st.today, m = st.t % 1440; r.classList.toggle('today', on);
+  b.querySelectorAll('.cls').forEach(e => e.classList.toggle('live', !!st.live && +e.dataset.k === st.live.i && +e.dataset.on === st.live.d));
+  b.querySelectorAll('.row').forEach(r => { const on = week !== null && week + +r.dataset.d === st.today, m = st.t % 1440; r.classList.toggle('today', on);
     let l = r.querySelector('.line');
     if (on && m >= OPEN && m <= SHUT) { if (!l) { l = document.createElement('div'); l.className = 'line'; r.lastElementChild.append(l); } l.style.setProperty('--a', frac(m)); }
     else l?.remove(); });
 }
 function swap(v, then) {
   if (v === view) return;
-  const name = on => $('board').querySelectorAll(view === 'week' ? '.cls' : `#day-${day} .cls`).forEach(e => e.style.viewTransitionName = on ? 'k' + e.dataset.k : '');
+  const name = set => $('board').querySelectorAll(view === 'week' ? '.cls' : `#day-${day} .cls`).forEach(e => e.style.viewTransitionName = set ? `k${e.dataset.on}-${e.dataset.k}` : '');
   const go = () => { view = v; save('view', v); board(); then?.(); };
   $('board').classList.remove('grow');
   if (!document.startViewTransition || calm.matches) return go();
@@ -169,7 +227,7 @@ function swap(v, then) {
 }
 $('view').onclick = e => { const b = e.target.closest('button'); if (b) swap(b.dataset.view); };
 $('board').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.k) info(CLASSES[b.dataset.k]);
+  if (b.dataset.k) info({...CLASSES[b.dataset.k], d: +b.dataset.on});
   else if (b.dataset.tab) goDay(+b.dataset.tab);
   else { day = +b.dataset.day; swap('day', () => $('tab-' + day).focus({preventScroll: true})); } };
 $('board').onkeydown = e => { if (!e.target.dataset.tab) return;
@@ -204,18 +262,52 @@ $('info').onclick = e => { if (e.target === $('info') || e.target.closest('.x'))
 document.addEventListener('click', e => { const b = e.target.closest('[data-room]'); if (!b) return;
   const box = b.closest('dialog') || b.closest('#tiles');
   icmRoom = b.dataset.room; save('room', icmRoom); $('board').classList.remove('grow');
-  tiles(); board(); if (CLASSES[shown].c === 'ICM') sign('room');
+  tiles(); board(); if (ALL[shown]?.c === 'ICM') sign('room');
   if (b.closest('dialog')) info(open);
   box?.querySelector(`[data-room="${icmRoom}"]`)?.focus({preventScroll: true}); });
 
+// ---- Semester calendar ----
+let chosen = null, all = false;
+const KIND = {off: 'Holiday', exam: 'Exams', fest: 'Festival', sat: 'Saturday timetable'};
+const kindOf = n => on(n, 'off')?.kind || on(n, 'exam')?.kind || on(n, 'sat')?.kind || on(n, 'fest')?.kind || (plan(n).runs && plan(n).list.length ? 'run' : '');
+function months() {
+  const {today} = state();
+  $('months').innerHTML = [1, 2, 3, 4, 5].map(m => { const a = num(`2027-0${m}-01`), b = num(`2027-0${m + 1}-01`);
+    return `<div class="month" data-m="${m}"><h3>${fmt(a, {month: 'long'})}</h3><div>${[...'MTWTFSS'].map(x => `<i aria-hidden="true">${x}</i>`).join('')}${
+      Array.from({length: b - a}, (_, i) => a + i).map(n => { const c = kindOf(n);
+        return `<button data-n="${n}" class="${c}${n === today ? ' today' : ''}" aria-pressed="${n === chosen}" aria-label="${fmt(n, {weekday: 'long', day: 'numeric', month: 'long'})}${KIND[c] ? ', ' + KIND[c] : ''}"${n === a ? ` style="grid-column:${wday(n) + 1}"` : ''}>${n - a + 1}</button>`; }).join('')}</div></div>`; }).join('');
+}
+function about() {
+  const n = chosen, p = plan(n), ev = DATES.filter(e => n >= e.a && n <= e.b);
+  const classes = p.runs ? p.list.map(k => `<span class="pill" style="--c:var(--${k.c})"><b>${clock(k.s)}</b> ${title(k)}, ${roomText(k)}</span>`).join('') : '';
+  $('about').innerHTML = `<h3>${fmt(n, {weekday: 'long', day: 'numeric', month: 'long'})}</h3><p>${ev.map(e => e.text + (e.note ? ` (${e.note.toLowerCase()})` : '')).join('. ') || (p.runs ? 'Regular class day' : p.off ? 'Sunday' : 'No classes scheduled')}</p>${classes ? `<div>${classes}</div>` : ''}`;
+}
+function coming() {
+  const {today} = state(), list = DATES.filter(e => e.b >= today), cut = all ? list : list.slice(0, 6);
+  $('coming').innerHTML = cut.map(e => { const d = e.a - today;
+    return `<li><time>${e.a === e.b ? fmt(e.a) : `${fmt(e.a)} to ${fmt(e.b)}`}</time><span><b>${e.text}</b>${e.note ? `<br>${e.note}` : ''}</span><em>${d < 0 ? 'On now' : d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : `${d} days`}</em></li>`; }).join('');
+  $('more').hidden = list.length <= 6; $('more').textContent = all ? 'Show fewer' : `Show all ${list.length} dates`; $('more').setAttribute('aria-expanded', all);
+}
+$('months').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  chosen = +b.dataset.n; $('months').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); about(); };
+$('more').onclick = () => { all = !all; coming(); };
+function calendar() {
+  const {today, cur} = state(), lo = num('2027-01-01'), hi = num('2027-05-31');
+  chosen = Math.min(hi, Math.max(lo, plan(today).runs || !cur ? today : cur.n));
+  months(); about(); coming();
+  const m = $('months').querySelector(`[data-m="${new Date(chosen * 864e5).getUTCMonth() + 1}"]`);
+  $('months').scrollLeft += m.getBoundingClientRect().left - $('months').getBoundingClientRect().left - parseFloat(getComputedStyle($('months')).paddingLeft);
+}
+
 // ---- Start ----
-const st0 = sign();
-const ahead = st0.cur; day = ahead.d;
-tiles(); $('board').classList.add('grow'); board();
+const aim = cur => { week = cur ? cur.n - cur.d : null; };
+const st0 = sign(); aim(st0.cur); day = st0.cur ? st0.cur.d : 0;
+tiles(); $('board').classList.add('grow'); board(); calendar();
 setTimeout(() => $('board').classList.remove('grow'), 1400);
-liveWas = st0.cur.i;
-setInterval(() => { const st = state();
-  if (st.cur.i !== liveWas) { liveWas = st.cur.i; if (pick === liveWas) pick = null; }
-  sign(pick === null && st.cur.i !== shown ? $('next') : null); mark(st); }, 1000);
+curWas = st0.cur?.id; let dayWas = st0.today;
+setInterval(() => { const st = state(), id = st.cur?.id;
+  if (id !== curWas) { curWas = id; if (pick === id) pick = null; const w = week; aim(st.cur); if (w !== week) { day = st.cur ? st.cur.d : 0; board(); } }
+  if (st.today !== dayWas) { dayWas = st.today; calendar(); }
+  sign(pick === null && id !== shown ? $('next') : null); mark(st); }, 1000);
 if ('serviceWorker' in navigator && self === top) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

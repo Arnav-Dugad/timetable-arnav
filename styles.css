@@ -35,7 +35,7 @@ h1{font-size:clamp(36px,5vw,76px);line-height:.98;font-weight:800;letter-spacing
 #room span{display:block}
 .step{display:flex;align-items:center;gap:10px;padding-bottom:28px;min-height:84px}
 .step button{height:56px;min-width:56px;border-radius:28px;background:var(--k);color:#fff;display:grid;place-items:center;font-weight:700;transition:transform .35s var(--out)}
-.step button:active{transform:scale(.9)}
+.step button:active{transform:scale(.9)}.step button:disabled{opacity:.25;cursor:default}
 .step svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.4;transition:transform .35s var(--out)}
 #prev:hover svg{transform:translateX(-4px)}#next:hover svg{transform:translateX(4px)}
 #now{white-space:nowrap;padding:0 22px;background:none;color:inherit;box-shadow:inset 0 0 0 2px var(--k)}
@@ -75,8 +75,9 @@ section{padding-top:clamp(48px,7vw,96px)}
 .axis span{position:absolute;left:calc(var(--a)*100%)}
 .axis em{visibility:hidden}
 .row>button{font-weight:700;align-self:stretch}
-.row>button span{display:none}
-.row.today>button{font-weight:900}.row.today>button::after{content:"Today";display:block;font-weight:500;font-size:14px;color:var(--soft)}
+.row>button span{display:none}.row>button small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+.row.today>button{font-weight:900}.row.today small::after{content:", today"}
+.cls.off{background:color-mix(in srgb,var(--c) 22%,var(--bg));color:var(--soft)}.why{position:absolute;left:53%;width:17.6%;top:0;bottom:0;display:grid;place-items:center;text-align:center;line-height:1.2;font-style:normal;font-weight:650;font-size:15px}
 .lane{height:var(--h);background:var(--gap);border-radius:10px}
 .lane .cls{position:absolute;left:calc(var(--a)*100% + 2px);width:calc(var(--b)*100% - 4px);top:0;bottom:0}
 .lane .cls b{font-size:clamp(14px,1.25vw,17px)}.lane .cls span{font-size:14px;font-weight:500}
@@ -91,14 +92,38 @@ section{padding-top:clamp(48px,7vw,96px)}
 .tabs i{position:absolute;bottom:0;height:4px;width:calc(100%/6);background:var(--ink);transform:translateX(calc(var(--i)*100%));transition:transform .5s var(--out)}
 .days{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(var(--pad)*-1);padding-block:6px}
 .days::-webkit-scrollbar{display:none}
-.day{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding-inline:var(--pad);display:flex;gap:6px}
-.day>*{flex:var(--d) 1 0;height:300px}
+.day{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding-inline:var(--pad)}
+.date{color:var(--soft);margin-bottom:12px}.date b{color:var(--ink)}
+.line-up{display:flex;gap:6px}
+.line-up>*{flex:var(--d) 1 0;height:300px}
 .day .cls{padding:16px;border-radius:14px}
 .day .cls b{font-size:clamp(17px,1.75vw,26px);line-height:1.05;letter-spacing:-.02em;font-weight:800}
 .day .cls span{font-weight:550;font-size:15px}
 .day .cls .rm{font-size:clamp(20px,2.3vw,34px);font-weight:850;letter-spacing:-.03em;line-height:1;font-stretch:85%}
 .day .free{background:var(--gap);border-radius:14px;color:var(--soft);font-size:14px;padding:16px;display:flex;align-items:end;line-height:1.3}
 .day .free.short{padding:16px 4px;justify-content:center;align-items:center;writing-mode:vertical-rl}
+
+/* semester */
+#semester .head{padding-inline:var(--pad)}
+#key{display:flex;flex-wrap:wrap;gap:6px;margin:0;max-width:none}
+#key span{padding:6px 14px;border-radius:17px;font-weight:650;font-size:14px;color:var(--k)}
+#key .off,.month .off{background:var(--CF)}#key .exam,.month .exam{background:var(--ICM)}#key .fest,.month .fest{background:var(--SE)}#key .sat,.month .sat{background:var(--NS)}
+#months{display:grid;grid-auto-flow:column;grid-auto-columns:max(232px,calc((100% - 96px)/5));gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);padding:6px var(--pad) 16px;scrollbar-width:thin}
+.month{scroll-snap-align:start}.month h3,.below h3{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-bottom:10px}
+.month>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.month i{font-style:normal;text-align:center;font-size:13px;color:var(--soft)}
+.month button{height:44px;border-radius:9px;text-align:center;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;color:var(--soft);transition:transform .3s var(--out)}
+.month .run{background:var(--gap);color:var(--ink)}.month .off,.month .exam,.month .fest,.month .sat{color:var(--k)}
+.month button:hover{transform:scale(1.1)}
+.month .today{font-weight:900;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}
+.month [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.below{padding:28px var(--pad) 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:32px clamp(28px,6vw,96px)}
+#about h3{font-size:clamp(28px,3vw,40px)}#about>div{display:grid;gap:6px;margin-top:16px}
+.pill{background:var(--c);color:var(--k);border-radius:10px;padding:12px 14px;line-height:1.3}.pill b{display:inline-block;min-width:5.2em}
+#coming{list-style:none;margin:0;padding:0}
+#coming li{display:grid;grid-template-columns:9em minmax(0,1fr) auto;gap:4px 16px;padding:12px 0;border-top:1.5px solid var(--line);line-height:1.35}
+#coming time,#coming em{font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums}
+#more{height:48px;padding:0 20px;border-radius:24px;background:var(--ink);color:var(--bg);font-weight:700;margin-top:12px}
 
 /* courses */
 #courses .head{padding-inline:var(--pad)}
@@ -156,8 +181,8 @@ dialog .seg{margin-top:16px}
   #chips button{flex:none}
   .tabs s{display:none}.tabs u{display:inline;text-decoration:none}
   .days{align-items:flex-start;transition:height .45s var(--out)}
-  .day{flex-direction:column}
-  .day>*{flex:none;height:auto}
+  .line-up{flex-direction:column}
+  .line-up>*{flex:none;height:auto}
   .day .cls{min-height:calc(var(--d)*1.55px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-content:space-between}
   .day .cls b{font-size:22px}.day .cls .rm{font-size:28px;text-align:right;white-space:nowrap}
   .day .cls .rm br{display:none}
@@ -169,9 +194,12 @@ dialog .seg{margin-top:16px}
   .axis{padding-top:44px;font-size:13px}
   .axis em{display:none}.axis div{height:var(--h)}
   .axis span{left:0;top:calc(var(--a)*100%);line-height:1}
-  .row>button{width:100%;height:44px;text-align:center;font-size:14px}
+  .row>button{width:100%;height:44px;text-align:center;font-size:14px;line-height:1.2}
+  .row>button small span{display:inline}.row.today small{color:inherit}.row.today small::after{content:none}
+  .why{writing-mode:vertical-rl;left:0;width:100%;top:53%;height:17.6%;bottom:auto;font-size:14px}
+  #months{grid-auto-columns:min(88%,340px)}
   .row>button span{display:inline}.row>button s{display:none}
-  .row.today>button{background:var(--ink);color:var(--bg);border-radius:10px 10px 0 0}.row.today>button::after{content:none}
+  .row.today>button{background:var(--ink);color:var(--bg);border-radius:10px 10px 0 0}
   .lane{border-radius:8px}
   .lane .cls{left:0;width:100%;top:calc(var(--a)*100% + 1px);height:calc(var(--b)*100% - 2px);bottom:auto;padding:7px 4px;border-radius:7px;align-items:center;text-align:center}
   .lane .cls b s{display:none}.lane .cls b u{display:inline;text-decoration:none}
@@ -180,7 +208,9 @@ dialog .seg{margin-top:16px}
   .line{left:-5px;width:9px;height:5px;top:calc(var(--a)*100%);margin:-2px 0 0}
   .grow .lane .cls,.grow .day .cls{animation:growy .6s var(--out) backwards;animation-delay:calc(var(--n)*18ms);transform-origin:50% 0}
   @keyframes growy{from{transform:scaleY(0)}}
-  footer{grid-template-columns:1fr}
+  footer,.below{grid-template-columns:minmax(0,1fr)}
+  #coming li{grid-template-columns:minmax(0,1fr) auto}#coming li span{grid-column:1;grid-row:2}
+  nav span{gap:14px}nav a{font-size:15px}
   dialog{margin:auto auto 0;width:100%;max-width:none;border-radius:24px 24px 0 0;padding-bottom:36px;transform:translateY(100%)}
   @starting-style{dialog[open]{transform:translateY(100%)}}
 }
