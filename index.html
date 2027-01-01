@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Arnav's timetable</title>
-<meta name="claude:search" content="A personal college class timetable. The top shows the current or next class as a large coloured room sign with a live countdown; below are day and week views, a semester calendar with holidays and exams, and the courses. Step through classes, highlight one course, or tap a class for its details. Also known as a class schedule or weekly planner.">
+<meta name="claude:search" content="A personal college class timetable. The top shows the current or next class as a large coloured room sign with a live countdown; below are day and week views, a semester calendar with holidays and exams, and the courses. Step through classes, highlight one course, or turn on Edit to drag classes, reorder courses and change any text, room or date. Also known as a class schedule or weekly planner.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Current class, next room and the full week for 6CSE-D, batch D2.">
 <meta name="theme-color" content="#ffd02e">
@@ -17,8 +17,8 @@
 <header id="sign" aria-label="Current or next class">
   <div id="fields" aria-hidden="true"></div>
   <nav>
-    <b>Arnav's timetable</b>
-    <span><a href="#timetable">Timetable</a><a href="#semester">Semester</a><a href="#courses">Courses</a></span>
+    <b id="title">Arnav's timetable</b>
+    <span id="links"><a href="#timetable">Timetable</a><a href="#semester">Semester</a><a href="#courses">Courses</a><button id="pen" aria-pressed="false">Edit</button></span>
   </nav>
   <div class="face">
     <div class="what">
@@ -42,7 +42,7 @@
   <div class="head">
     <div>
       <h2>Timetable</h2>
-      <p>Mornings are free on Thursday and Saturday, afternoons on Wednesday and Friday.</p>
+      <p id="say-timetable"></p><div class="tools"></div>
     </div>
     <div class="seg" id="view" role="group" aria-label="View"><button data-view="day">Day</button><button data-view="week">Week</button></div>
   </div>
@@ -52,30 +52,29 @@
 </section>
 
 <section id="semester">
-  <div class="head"><div><h2>Semester</h2><p>Classes run from 2 January to 21 April. Pick a date to see what is on.</p></div>
-  <p id="key"><span class="off">Holiday</span><span class="exam">Exams</span><span class="fest">Festival</span><span class="sat">Saturday timetable</span></p></div>
+  <div class="head"><div><h2>Semester</h2><p id="say-semester"></p><div class="tools"></div></div>
+  <p id="key"><span class="off">Holiday</span><span class="exam">Exams</span><span class="fest">Festival</span><span class="sat">Another day's timetable</span></p></div>
   <div id="months"></div>
   <div class="below"><div id="about" aria-live="polite"></div><div><h3>Coming up</h3><ul id="coming"></ul><button id="more"></button></div></div>
 </section>
 
 <section id="courses">
-  <div class="head"><div><h2>Courses</h2><p>Six courses, 20 credits, 23 hours a week.</p></div></div>
+  <div class="head"><div><h2>Courses</h2><p id="say-courses"></p><div class="tools"></div></div></div>
   <div id="tiles"></div>
 </section>
 </main>
 
 <footer>
-  <div>
-    <h2>Worth checking</h2>
-    <p>On the official sheet, the 3:30 pm classes on Tuesday (Software Engineering) and Thursday (Cryptography) carry each other's slot letter and colour. This page follows the course names.</p>
-  </div>
-  <div>
-    <p>VI semester B.Tech CSE, section D, batch D2. January to May 2027, from the sheet updated 1 January 2027.</p>
-    <p>Dates follow the Academic Calendar 2026-27. It lists Revels (17 to 19 February) and Utsav (5 to 9 April) without cancelling classes, so this page keeps them. Times are Indian Standard Time.</p>
-  </div>
+  <div><h2 id="note-title"></h2><p id="note"></p></div>
+  <div><p id="about-page"></p></div>
 </footer>
 
 <dialog id="info" aria-labelledby="info-name"></dialog>
+<dialog id="form" aria-labelledby="form-name"></dialog>
+<div id="dock">
+  <div id="toast" hidden><span role="status"></span><button>Undo</button></div>
+  <div id="bar2" role="toolbar" aria-label="Editing" hidden><button id="undo" disabled>Undo</button><button id="page">Page and backup</button><button id="done">Done</button></div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>
